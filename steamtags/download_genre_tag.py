@@ -1,10 +1,14 @@
-import time
+import logging
 
 from steamtags.steamspy import download_appdetails, download_top100
 from steamtags.utils import (
     get_file_name_for_list_of_genres,
     get_file_name_for_list_of_tags,
+    log_progress,
+    throttle,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def find_corresponding_genres_and_tags(app_ids):
@@ -14,17 +18,14 @@ def find_corresponding_genres_and_tags(app_ids):
     for counter, app_id in enumerate(app_ids):
         data_app_id = download_appdetails(appid=app_id)
 
-        current_genres = {s.strip() for s in data_app_id["genre"].split(",")}
-        current_tags = set(data_app_id["tags"].keys())
+        current_genres = {s.strip() for s in data_app_id.get("genre", "").split(",") if s.strip()}
+        current_tags = set(data_app_id.get("tags", {}).keys())
 
         genres.update(current_genres)
         tags.update(current_tags)
 
-        # Allowed poll rate - 4 requests per second.
-        # Reference: https://steamspy.com/api.php
-        if counter % 4 == 0:
-            print(f"{counter}/{len(app_ids)}")
-            time.sleep(1)
+        log_progress(counter, len(app_ids))
+        throttle(counter)
 
     genres = sorted(genres)
     tags = sorted(tags)
@@ -33,12 +34,10 @@ def find_corresponding_genres_and_tags(app_ids):
 
 
 def download_genre_and_tag_keys(data_source="top100in2weeks"):
-    print(f"Downloading lists of genres and tags for {data_source}.")
+    logger.info("Downloading lists of genres and tags for %s.", data_source)
 
-    # Retrieve top 100 games played in the past 2 weeks
     data = download_top100(request=data_source)
 
-    # Aggregate genres and tags
     genres, tags = find_corresponding_genres_and_tags(app_ids=data)
 
     with open(get_file_name_for_list_of_genres(), "w", encoding="utf8") as f:
