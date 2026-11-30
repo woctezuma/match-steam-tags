@@ -25,6 +25,8 @@ Data is downloaded (and cached) if the local cache is:
 -   either unavailable,
 -   or obsolete, i.e. downloaded on a previous day.
 
+The cache folder defaults to `data/` and can be overridden with the `STEAMTAGS_DATA_DIR` environment variable.
+
 ```python
 import steamtags
 

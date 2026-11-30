@@ -1,12 +1,18 @@
 import json
-import time
+import logging
 
 from steamtags.steamspy import download_tag
-from steamtags.utils import get_file_name_for_clustering_of_app_ids_by_tag
+from steamtags.utils import (
+    get_file_name_for_clustering_of_app_ids_by_tag,
+    log_progress,
+    throttle,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def populate_tags(tags):
-    print("Downloading clusters of appIDs for each tag.")
+    logger.info("Downloading clusters of appIDs for each tag.")
 
     tags_dict = {}
 
@@ -15,11 +21,8 @@ def populate_tags(tags):
 
         tags_dict[current_tag] = [int(app_id) for app_id in data]
 
-        # Allowed poll rate - 4 requests per second.
-        # Reference: https://steamspy.com/api.php
-        if counter % 4 == 0:
-            print(f"{counter}/{len(tags)}")
-            time.sleep(1)
+        log_progress(counter, len(tags))
+        throttle(counter)
 
     fname = get_file_name_for_clustering_of_app_ids_by_tag()
 

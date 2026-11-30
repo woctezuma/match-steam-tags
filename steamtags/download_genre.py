@@ -1,12 +1,18 @@
 import json
-import time
+import logging
 
 from steamtags.steamspy import download_genre
-from steamtags.utils import get_file_name_for_clustering_of_app_ids_by_genre
+from steamtags.utils import (
+    get_file_name_for_clustering_of_app_ids_by_genre,
+    log_progress,
+    throttle,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def populate_genres(genres):
-    print("Downloading clusters of appIDs for each genre.")
+    logger.info("Downloading clusters of appIDs for each genre.")
 
     genres_dict = {}
 
@@ -15,11 +21,8 @@ def populate_genres(genres):
 
         genres_dict[current_genre] = [int(app_id) for app_id in data]
 
-        # Allowed poll rate - 4 requests per second.
-        # Reference: https://steamspy.com/api.php
-        if counter % 4 == 0:
-            print(f"{counter}/{len(genres)}")
-            time.sleep(1)
+        log_progress(counter, len(genres))
+        throttle(counter)
 
     fname = get_file_name_for_clustering_of_app_ids_by_genre()
 
