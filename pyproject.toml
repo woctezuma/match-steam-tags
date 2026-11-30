@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "steamtags"
+version = "0.1.2"
+description = "Steam Tags on PyPI"
+readme = "README.md"
+requires-python = ">=3"
+keywords = ["steam", "steamtags", "tags", "api"]
+authors = [
+    { name = "Wok", email = "wok@tuta.io" },
+]
+license = "MIT"
+dependencies = [
+    "steamspypi>=1.1.1",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Topic :: Games/Entertainment",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/woctezuma/match-steam-tags"
+
+[tool.setuptools.packages.find]
+include = ["steamtags*"]
+
+[tool.bumpversion]
+current_version = "0.1.2"
