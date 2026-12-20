@@ -46,7 +46,23 @@ These rankings can be used to retrieve and aggregate genres and tags, as such:
 ```python
 import steamtags
 
-genres_dict, tags_dict = steamtags.download(data_source='top100in2weeks')
+genres_dict, tags_dict = steamtags.download(data_source="top100in2weeks")
+```
+
+## Development
+
+Install the package together with its development dependencies (pytest, pytest-cov and Ruff):
+
+```bash
+pip install -e ".[dev]"
+```
+
+Run the tests and the linter with:
+
+```bash
+pytest
+ruff check .
+ruff format --check .
 ```
 
 ## References

@@ -7,7 +7,7 @@ name = "steamtags"
 version = "0.1.2"
 description = "Steam Tags on PyPI"
 readme = "README.md"
-requires-python = ">=3"
+requires-python = ">=3.11"
 keywords = ["steam", "steamtags", "tags", "api"]
 authors = [
     { name = "Wok", email = "wok@tuta.io" },
@@ -23,11 +23,39 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
+
 [project.urls]
 Homepage = "https://github.com/woctezuma/match-steam-tags"
 
 [tool.setuptools.packages.find]
 include = ["steamtags*"]
 
+[tool.setuptools.package-data]
+steamtags = ["py.typed"]
+
 [tool.bumpversion]
 current_version = "0.1.2"
+
+[tool.ruff]
+line-length = 127
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "C90",
+    "I",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.pytest.ini_options]
+testpaths = ["steamtags/tests"]

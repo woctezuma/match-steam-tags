@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from steamtags.steamspy import download_appdetails, download_top100
 from steamtags.utils import (
@@ -11,7 +12,7 @@ from steamtags.utils import (
 logger = logging.getLogger(__name__)
 
 
-def find_corresponding_genres_and_tags(app_ids):
+def find_corresponding_genres_and_tags(app_ids: dict[str, Any] | list[str]) -> tuple[list[str], list[str]]:
     genres = set()
     tags = set()
 
@@ -33,7 +34,7 @@ def find_corresponding_genres_and_tags(app_ids):
     return genres, tags
 
 
-def download_genre_and_tag_keys(data_source="top100in2weeks"):
+def download_genre_and_tag_keys(data_source: str = "top100in2weeks") -> tuple[list[str], list[str]]:
     logger.info("Downloading lists of genres and tags for %s.", data_source)
 
     data = download_top100(request=data_source)

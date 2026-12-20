@@ -9,14 +9,14 @@ from steamtags.utils import (
 )
 
 
-def parse_tag_keys():
+def parse_tag_keys() -> list[str]:
     with open(get_file_name_for_list_of_tags(), encoding="utf8") as f:
         tags = [line.strip() for line in f.readlines()]
 
     return tags
 
 
-def load_tag_keys():
+def load_tag_keys() -> list[str]:
     if is_obsolete(get_file_name_for_list_of_tags()):
         _, tags = download_genre_and_tag_keys()
     else:
@@ -25,7 +25,7 @@ def load_tag_keys():
     return tags
 
 
-def load_tag_values():
+def load_tag_values() -> dict[str, list[int]]:
     fname = get_file_name_for_clustering_of_app_ids_by_tag()
 
     if is_obsolete(fname):

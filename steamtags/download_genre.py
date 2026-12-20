@@ -11,10 +11,10 @@ from steamtags.utils import (
 logger = logging.getLogger(__name__)
 
 
-def populate_genres(genres):
+def populate_genres(genres: list[str]) -> dict[str, list[int]]:
     logger.info("Downloading clusters of appIDs for each genre.")
 
-    genres_dict = {}
+    genres_dict: dict[str, list[int]] = {}
 
     for counter, current_genre in enumerate(genres):
         data = download_genre(genre=current_genre)

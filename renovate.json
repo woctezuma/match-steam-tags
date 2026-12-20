@@ -10,7 +10,7 @@
       "automerge": true
     },
     {
-      "matchManagers": ["pip_requirements"],
+      "matchManagers": ["pep621"],
       "matchUpdateTypes": ["patch"],
       "automerge": true
     }
