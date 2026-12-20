@@ -1,9 +1,8 @@
 import os
-import tempfile
 import time
-import unittest
-from pathlib import Path
 from unittest import mock
+
+import pytest
 
 import steamtags
 from steamtags.steamspy import download_top100
@@ -50,84 +49,78 @@ def fake_steamspy_download(data_request):
     raise ValueError(f"Unexpected request: {request}")
 
 
-class TestSteamTagsMethods(unittest.TestCase):
-    def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp_dir.cleanup)
-
-        env_patcher = mock.patch.dict(os.environ, {"STEAMTAGS_DATA_DIR": self.temp_dir.name})
-        env_patcher.start()
-        self.addCleanup(env_patcher.stop)
-
-        steamspy_patcher = mock.patch("steamspypi.download", side_effect=fake_steamspy_download)
-        self.steamspy_mock = steamspy_patcher.start()
-        self.addCleanup(steamspy_patcher.stop)
-
-    def check_download(self, data_source):
-        genres_dict, tags_dict = steamtags.download(data_source)
-
-        assert genres_dict == EXPECTED_GENRES_DICT
-        assert tags_dict == EXPECTED_TAGS_DICT
-
-    def test_download_top100in2weeks(self):
-        self.check_download("top100in2weeks")
-
-    def test_download_top100forever(self):
-        self.check_download("top100forever")
-
-    def test_download_top100owned(self):
-        self.check_download("top100owned")
-
-    def test_download_default(self):
-        genres_dict, tags_dict = steamtags.download()
-
-        assert len(genres_dict) > 0
-        assert len(tags_dict) > 0
-
-    def test_load_uses_cache_on_second_call(self):
-        first_genres, first_tags = steamtags.load()
-        call_count = self.steamspy_mock.call_count
-
-        second_genres, second_tags = steamtags.load()
-
-        assert (first_genres, first_tags) == (second_genres, second_tags)
-        assert self.steamspy_mock.call_count == call_count
-
-    def test_load_redownloads_when_cache_is_from_a_previous_day(self):
-        steamtags.load()
-
-        stale_timestamp = time.time() - 2 * 24 * 60 * 60
-        for cache_file in Path(self.temp_dir.name).glob("*.json"):
-            os.utime(cache_file, (stale_timestamp, stale_timestamp))
-
-        genres_dict, tags_dict = steamtags.load()
-
-        assert genres_dict == EXPECTED_GENRES_DICT
-        assert tags_dict == EXPECTED_TAGS_DICT
-        assert not is_obsolete(get_file_name_for_list_of_genres())
-        assert not is_obsolete(get_file_name_for_clustering_of_app_ids_by_genre())
-
-    def test_is_obsolete(self):
-        fresh_file = Path(self.temp_dir.name) / "fresh.json"
-        fresh_file.touch()
-        assert not is_obsolete(fresh_file)
-
-        stale_file = Path(self.temp_dir.name) / "stale.json"
-        stale_file.touch()
-        stale_timestamp = time.time() - 2 * 24 * 60 * 60
-        os.utime(stale_file, (stale_timestamp, stale_timestamp))
-        assert is_obsolete(stale_file)
-
-        assert is_obsolete(Path(self.temp_dir.name) / "missing.json")
-
-    def test_retries_failed_requests(self):
-        side_effects = [Exception("boom"), CLUSTER]
-        with mock.patch("steamspypi.download", side_effect=side_effects):
-            with mock.patch("time.sleep"):
-                data = download_top100("top100in2weeks")
-
-        assert data == CLUSTER
+@pytest.fixture
+def data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("STEAMTAGS_DATA_DIR", str(tmp_path))
+    return tmp_path
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.fixture
+def steamspy_mock(data_dir):
+    with mock.patch("steamspypi.download", side_effect=fake_steamspy_download) as download_mock:
+        yield download_mock
+
+
+@pytest.mark.parametrize("data_source", ["top100in2weeks", "top100forever", "top100owned"])
+def test_download(data_source, steamspy_mock):
+    genres_dict, tags_dict = steamtags.download(data_source)
+
+    assert genres_dict == EXPECTED_GENRES_DICT
+    assert tags_dict == EXPECTED_TAGS_DICT
+
+
+def test_download_default(steamspy_mock):
+    genres_dict, tags_dict = steamtags.download()
+
+    assert len(genres_dict) > 0
+    assert len(tags_dict) > 0
+
+
+def test_load_uses_cache_on_second_call(steamspy_mock):
+    first_genres, first_tags = steamtags.load()
+    call_count = steamspy_mock.call_count
+
+    second_genres, second_tags = steamtags.load()
+
+    assert (first_genres, first_tags) == (second_genres, second_tags)
+    assert steamspy_mock.call_count == call_count
+
+
+def test_load_redownloads_when_cache_is_from_a_previous_day(data_dir, steamspy_mock):
+    steamtags.load()
+
+    cache_files = list(data_dir.glob("*.json"))
+    assert cache_files
+
+    stale_timestamp = time.time() - 2 * 24 * 60 * 60
+    for cache_file in cache_files:
+        os.utime(cache_file, (stale_timestamp, stale_timestamp))
+
+    genres_dict, tags_dict = steamtags.load()
+
+    assert genres_dict == EXPECTED_GENRES_DICT
+    assert tags_dict == EXPECTED_TAGS_DICT
+    assert not is_obsolete(get_file_name_for_list_of_genres())
+    assert not is_obsolete(get_file_name_for_clustering_of_app_ids_by_genre())
+
+
+def test_is_obsolete(data_dir):
+    fresh_file = data_dir / "fresh.json"
+    fresh_file.touch()
+    assert not is_obsolete(fresh_file)
+
+    stale_file = data_dir / "stale.json"
+    stale_file.touch()
+    stale_timestamp = time.time() - 2 * 24 * 60 * 60
+    os.utime(stale_file, (stale_timestamp, stale_timestamp))
+    assert is_obsolete(stale_file)
+
+    assert is_obsolete(data_dir / "missing.json")
+
+
+def test_retries_failed_requests():
+    side_effects = [Exception("boom"), CLUSTER]
+    with mock.patch("steamspypi.download", side_effect=side_effects), mock.patch("time.sleep"):
+        data = download_top100("top100in2weeks")
+
+    assert data == CLUSTER

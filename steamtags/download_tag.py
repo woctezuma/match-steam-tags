@@ -11,10 +11,10 @@ from steamtags.utils import (
 logger = logging.getLogger(__name__)
 
 
-def populate_tags(tags):
+def populate_tags(tags: list[str]) -> dict[str, list[int]]:
     logger.info("Downloading clusters of appIDs for each tag.")
 
-    tags_dict = {}
+    tags_dict: dict[str, list[int]] = {}
 
     for counter, current_tag in enumerate(tags):
         data = download_tag(tag=current_tag)

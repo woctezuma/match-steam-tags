@@ -1,5 +1,6 @@
 import logging
 import time
+from typing import Any
 
 import steamspypi
 
@@ -9,7 +10,7 @@ MAX_ATTEMPTS = 3
 RETRY_DELAY_IN_SECONDS = 5
 
 
-def download_with_retries(data_request):
+def download_with_retries(data_request: dict[str, Any]) -> dict[str, Any]:
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             return steamspypi.download(data_request)
@@ -26,17 +27,17 @@ def download_with_retries(data_request):
             time.sleep(delay)
 
 
-def download_top100(request="top100in2weeks"):
+def download_top100(request: str = "top100in2weeks") -> dict[str, Any]:
     return download_with_retries({"request": request})
 
 
-def download_appdetails(appid):
+def download_appdetails(appid: int | str) -> dict[str, Any]:
     return download_with_retries({"request": "appdetails", "appid": appid})
 
 
-def download_genre(genre):
+def download_genre(genre: str) -> dict[str, Any]:
     return download_with_retries({"request": "genre", "genre": genre})
 
 
-def download_tag(tag):
+def download_tag(tag: str) -> dict[str, Any]:
     return download_with_retries({"request": "tag", "tag": tag})
